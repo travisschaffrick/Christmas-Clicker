@@ -1,5 +1,8 @@
 from classes.upgrade import Upgrade
 from classes.floating_text import FloatingText
+from classes.shop import Shop
+
+from functools import partial
 import random
 import pygame
 
@@ -23,6 +26,10 @@ class Game:
         self.initialze_assets()
         self.initialze_upgrades()
 
+        self.shop = Shop(self.screen, self.upgrades)
+
+        self.game_over_time = None
+
     def initialze_assets(self):
         self.last_auto_click = pygame.time.get_ticks()
         self.screen = pygame.display.set_mode((WIDTH, HEIGHT))
@@ -30,9 +37,9 @@ class Game:
         self.clock = pygame.time.Clock()
 
         # Fonts
-        self.font = pygame.font.SysFont("Arial", 30)
-        self.button_font = pygame.font.SysFont("Arial", 25)
-        self.floating_font = pygame.font.SysFont("Arial", 15)
+        self.font = pygame.font.Font("resources/PixelifySans-Regular.ttf", 30)
+        self.button_font = pygame.font.Font("resources/PixelifySans-Regular.ttf", 25)
+        self.floating_font = pygame.font.Font("resources/PixelifySans-Regular.ttf", 15)
 
         # Sprites
         self.background = pygame.image.load("resources/background.png").convert()
@@ -44,67 +51,199 @@ class Game:
         self.present = pygame.transform.scale(self.present, (200, 200))
 
         # Buttons
-        self.active_button = pygame.image.load(
+        self.red_active_button = pygame.image.load(
             "resources/button.png"
         ).convert_alpha()
-        self.inactive_button = pygame.image.load(
+        self.red_inactive_button = pygame.image.load(
             "resources/button-inactive.png"
+        ).convert_alpha()
+        self.green_active_button = pygame.image.load(
+            "resources/mint-button.png"
+        ).convert_alpha()
+        self.green_inactive_button = pygame.image.load(
+            "resources/mint-button-inactive.png"
+        ).convert_alpha()
+        self.blue_active_button = pygame.image.load(
+            "resources/blue-button.png"
+        ).convert_alpha()
+        self.blue_inactive_button = pygame.image.load(
+            "resources/blue-button-inactive.png"
         ).convert_alpha()
 
         self.present_button = self.present.get_rect(center=(450, 380))
 
     # Upgrades
-    def increase_clicking_power(self):
-        self.clicking_power += 1
+    def increase_clicking_power(self, amount):
+        self.clicking_power += amount
 
-    def increase_auto_clickers(self):
-        self.auto_clickers += 1
+    def increase_auto_clickers(self, amount):
+        self.auto_clickers += amount
+
+    def end_game(self):
+        if self.game_over_time is None:  # don't restart the timer
+            self.game_over_time = pygame.time.get_ticks()
+
+    def draw_game_over(self):
+        panel = pygame.Rect(0, 0, 700, 130)
+        panel.center = self.screen.get_rect().center
+
+        surface = pygame.Surface(panel.size, pygame.SRCALPHA)
+        pygame.draw.rect(surface, (180, 90, 30, 220), surface.get_rect(), border_radius=12)
+        self.screen.blit(surface, panel)
+
+        lines = ["Yay... you murdered the grinch", "in cold blood... great..."]
+        for i, line in enumerate(lines):
+            text = self.font.render(line, False, (255, 245, 220))
+            self.screen.blit(text, text.get_rect(center=(panel.centerx, panel.y + 45 + i * 40)))
 
     def initialze_upgrades(self):
-        self.upgrades = [
-            Upgrade(
-                "Dollar Store Gloves",
-                "More presents per click",
-                40,
-                self.increase_clicking_power,
-                650,
-                100,
-                self.active_button,
-                self.inactive_button,
-                self.button_font
-            ),
-            Upgrade(
-                "Elderly Elf",
-                "Automatically make presents",
-                50,
-                self.increase_auto_clickers,
-                650,
-                210,
-                self.active_button,
-                self.inactive_button,
-                self.button_font
+        gloves = Upgrade(
+            "Dollar Store Gloves",
+            "Yeah these will do I guess (+1 per click)",
+            40,
+            partial(self.increase_clicking_power, 1),
+            self.green_active_button,
+            self.green_inactive_button,
+            self.button_font,
+            1
+        )
+        elf = Upgrade(
+            "Elderly Elf",
+            "Came out of retirement for this (+1 per sec)",
+            50,
+            partial(self.increase_auto_clickers, 1),
+            self.red_active_button,
+            self.red_inactive_button,
+            self.button_font,
+            3
+        )
+        reindeer = Upgrade(
+            "Reindeer Helper",
+            "They're just helping, not working. This isn't illegal. (+5 per sec)",
+            300,
+            partial(self.increase_auto_clickers, 5),
+            self.red_active_button,
+            self.red_inactive_button,
+            self.button_font,
+            3,
+            requires=[elf]
+        )
+        workshop = Upgrade(
+            "Santa's Workshop",
+            "Not OSHA approved (+15 per sec)",
+            1000,
+            partial(self.increase_auto_clickers, 15),
+            self.red_active_button,
+            self.red_inactive_button,
+            self.button_font,
+            3,
+            requires=[reindeer]
+        )
+        mittens = Upgrade(
+            "Mittens",
+            "Cozy, but good luck with tape (+2 per click)",
+            1500,
+            partial(self.increase_clicking_power, 2),
+            self.green_active_button,
+            self.green_inactive_button,
+            self.button_font,
+            2,
+            requires=[gloves]
+        )
+        gingerbread = Upgrade(
+            "Gingerbread Men",
+            "Slave labour? Buy once, work forever. (+35 per sec)",
+            4_000,
+            partial(self.increase_auto_clickers, 35),
+            self.red_active_button,
+            self.red_inactive_button,
+            self.button_font,
+            3,
+            requires=[workshop]
+        )
+        conveyor = Upgrade(
+            "Candy Cane Conveyor",
+            "Not sure how these count as presents but whatever (+80 per sec)",
+            10_000,
+            partial(self.increase_auto_clickers, 80),
+            self.red_active_button,
+            self.red_inactive_button,
+            self.button_font,
+            3,
+            requires=[workshop]
+        )
+        magic = Upgrade(
+            "Christmas Magic",
+            "Now we're cooking... (+25 per click)",
+            25_000,
+            partial(self.increase_clicking_power, 25),
+            self.green_active_button,
+            self.green_inactive_button,
+            self.button_font,
+            2,
+            requires=[mittens]
+        )
+        sleigh = Upgrade(
+            "Sleigh Express",
+            "Free shipping, chimney fees apply (+250 per sec)",
+            20_000,
+            partial(self.increase_auto_clickers, 250),
+            self.red_active_button,
+            self.red_inactive_button,
+            self.button_font,
+            3,
+            requires=[conveyor]
+        )
+        save_christmas = Upgrade(
+            "Save Christmas",
+            "Underwhelming Purchasable Ending",
+            125_000,
+            self.end_game,
+            self.blue_active_button,
+            self.blue_inactive_button,
+            self.button_font,
+            1,
+            requires=[sleigh, magic]
+        )
 
-            )
+        self.upgrades = [
+            gloves,
+            elf,
+            reindeer,
+            workshop,
+            mittens,
+            gingerbread,
+            conveyor,
+            magic,
+            sleigh,
+            save_christmas
         ]
+
 
     def handle_events(self):
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
-                self.points = False
+                self.running = False
 
-            if event.type == pygame.MOUSEBUTTONDOWN:
+            if self.game_over_time is not None:
+                continue
+
+            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                 if self.present_button.collidepoint(event.pos):
                     self.points += self.clicking_power
                     self.floating_texts.append(
                         FloatingText(*event.pos, f"+{self.clicking_power}", self.floating_font)
                     )
 
-                for upgrade in self.upgrades:
-                    if upgrade.rect.collidepoint(event.pos):
-                        self.points = upgrade.purchase(self.points)
+            self.points = self.shop.handle_event(event, self.points)
+
 
 
     def update(self, dt):
+        if self.game_over_time is not None:
+            if pygame.time.get_ticks() - self.game_over_time >= 5000:
+                self.running = False
+            return
         # Autoclickers
         current_time = pygame.time.get_ticks()
         if self.auto_clickers > 0:
@@ -118,19 +257,35 @@ class Game:
 
         self.floating_texts = [text for text in self.floating_texts if text.alive]
 
+    def draw_stats(self):
+        panel = pygame.Rect(20, 20, 320, 130)
+
+        # Semi-transparent wood background
+        # TODO: Make art
+        surface = pygame.Surface(panel.size, pygame.SRCALPHA)
+        pygame.draw.rect(surface, (90, 45, 30, 220), surface.get_rect(), border_radius=12)
+        self.screen.blit(surface, panel)
+        pygame.draw.rect(self.screen, (230, 190, 100), panel, width=3, border_radius=12)
+
+        total = self.font.render(f"{self.points:,} presents", False, (255, 245, 220))
+        self.screen.blit(total, total.get_rect(midtop=(panel.centerx, panel.y + 12)))
+
+        pygame.draw.line(self.screen, (230, 190, 100),
+                        (panel.x + 20, panel.y + 58), (panel.right - 20, panel.y + 58), 2)
+
+        lines = [
+            f"Per click: {self.clicking_power:,}",
+            f"Per second: {self.auto_clickers:,}",
+        ]
+        for i, line in enumerate(lines):
+            text = self.button_font.render(line, False, (190, 230, 170))
+            self.screen.blit(text, (panel.x + 20, panel.y + 66 + i * 28))
+
 
     def draw(self):
         mouse_pos = pygame.mouse.get_pos()
 
         self.screen.blit(self.background, (0,0))
-
-        # Draw score
-        score_text = self.font.render(f"Total: {self.points}", True, "red")
-        clicking_power_text = self.font.render(f"Presents per click: {self.clicking_power}", True, "red")
-        auto_clickers_text = self.font.render(f"Autoclickers: {self.auto_clickers}", True, "red")
-        self.screen.blit(score_text, (20, 20))
-        self.screen.blit(clicking_power_text, (300, 5))
-        self.screen.blit(auto_clickers_text, (300, 45))
 
         # Draw main present button
         hovering_present = self.present_button.collidepoint(mouse_pos)
@@ -147,12 +302,12 @@ class Game:
         for text in self.floating_texts:
             text.draw(self.screen)
 
-        # Draw upgrades
-        for upgrade in self.upgrades:
-            is_hovering = upgrade.rect.collidepoint(mouse_pos)
-            scale = 1.05 if is_hovering else 1
+        self.shop.draw_shop(self.points)
+        self.shop.draw_tooltip(self.floating_font)
+        self.draw_stats()
 
-            upgrade.draw(self.screen, self.points, scale)
+        if self.game_over_time is not None:
+            self.draw_game_over()
 
         # Update display
         pygame.display.flip()
