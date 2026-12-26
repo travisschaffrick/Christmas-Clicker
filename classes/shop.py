@@ -2,7 +2,7 @@ import pygame
 
 SHOP_X = 650
 SHOP_Y = 100
-SHOP_WIDTH = 330
+SHOP_WIDTH = 310
 SHOP_HEIGHT = 450
 UPGRADE_SPACING = 110
 
@@ -12,7 +12,7 @@ class Shop:
         self.upgrades = upgrades
 
 
-        self.shop_rect = pygame.Rect(SHOP_X, SHOP_Y, 310, 450)
+        self.shop_rect = pygame.Rect(SHOP_X, SHOP_Y, SHOP_WIDTH, SHOP_HEIGHT)
 
         self.update_upgrade_positions()
 
@@ -41,10 +41,10 @@ class Shop:
 
 
     def draw_shop(self, points):
-        self.screen.set_clip(self.shop_rect)
+        mouse_pos = pygame.mouse.get_pos()
         for upgrade in self.get_visible_upgrades():
-            upgrade.draw(self.screen, points, rect=upgrade.rect)
-        self.screen.set_clip(None)
+            scale = 1.05 if upgrade.rect.collidepoint(mouse_pos) else 1
+            upgrade.draw(self.screen, points, scale)
 
     def draw_tooltip(self, font):
         mouse_pos = pygame.mouse.get_pos()
