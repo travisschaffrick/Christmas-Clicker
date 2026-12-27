@@ -3,6 +3,7 @@ from classes.floating_text import FloatingText
 from classes.shop import Shop
 from classes.grinch import Grinch
 from classes.snow import Snow
+from classes.golden import GoldenPresent
 
 from functools import partial
 import random
@@ -35,9 +36,9 @@ class Game:
         self.game_over_time = None
 
         self.grinch = Grinch(self.present_button.left, self.present_button.centery)
-
         self.snow = Snow(WIDTH, HEIGHT)
         self.music_on = True
+        self.golden = GoldenPresent()
 
     def initialze_assets(self):
         self.last_auto_click = pygame.time.get_ticks()
@@ -254,6 +255,9 @@ class Game:
                 continue
 
             if self.game_over_time is not None:
+                if (event.type == pygame.MOUSEBUTTONDOWN and event.button == 1
+                        and pygame.time.get_ticks() - self.game_over_time > 2000):
+                    self.__init__()  # quick full reset, back to the start screen
                 continue
 
             if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
@@ -263,14 +267,23 @@ class Game:
                         FloatingText(*event.pos, f"+{self.clicking_power}", self.floating_font)
                     )
 
+                if self.golden.active and self.golden.rect.collidepoint(event.pos):
+                    bonus = max(100, self.auto_clickers * 15)
+                    self.points += bonus
+                    self.floating_texts.append(
+                        FloatingText(*event.pos, f"+{bonus}", self.font)
+                    )
+                    self.golden.reset()
+                    continue
+
                 if self.grinch.active and self.grinch.rect.collidepoint(event.pos):
+                    self.hit_sound.play()
                     if self.grinch.hit():
                         bonus = 50 + self.auto_clickers * 20
                         self.points += bonus
                         self.floating_texts.append(
                             FloatingText(*event.pos, f"+{bonus}", self.font)
                         )
-                        self.hit_sound.play()
                     continue
 
             self.points = self.shop.handle_event(event, self.points)
@@ -281,8 +294,6 @@ class Game:
             return
 
         if self.game_over_time is not None:
-            if pygame.time.get_ticks() - self.game_over_time >= 5000:
-                self.running = False
             return
         # Autoclickers
         current_time = pygame.time.get_ticks()
@@ -303,6 +314,8 @@ class Game:
             self.floating_texts.append(
                 FloatingText(*self.present_button.center, f"-{stolen}", self.font)
             )
+
+        self.golden.update(dt)
 
         self.snow.update(dt)
 
@@ -368,6 +381,8 @@ class Game:
             text.draw(self.screen)
 
         self.snow.draw(self.screen)
+
+        self.golden.draw(self.screen)
 
         # Music label
         music_label = "M: music on" if self.music_on else "M: music off"
