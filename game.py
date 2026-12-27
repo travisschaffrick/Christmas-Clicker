@@ -308,12 +308,22 @@ class Game:
 
         self.floating_texts = [text for text in self.floating_texts if text.alive]
 
-        if self.grinch.update(dt):
+        # Grinch stuffs
+        was_active = self.grinch.active
+        reached_present = self.grinch.update(dt)
+
+        if self.grinch.active and not was_active:
+            self.floating_texts.append(
+                FloatingText(150, 300, "He's coming!", self.font)
+            )
+
+        if reached_present:
             stolen = self.points // 10
             self.points -= stolen
             self.floating_texts.append(
                 FloatingText(*self.present_button.center, f"-{stolen}", self.font)
             )
+
 
         self.golden.update(dt)
 
