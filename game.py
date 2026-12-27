@@ -2,6 +2,7 @@ from classes.upgrade import Upgrade
 from classes.floating_text import FloatingText
 from classes.shop import Shop
 from classes.grinch import Grinch
+from classes.snow import Snow
 
 from functools import partial
 import random
@@ -33,6 +34,9 @@ class Game:
 
         self.grinch = Grinch(self.present_button.left, self.present_button.centery)
 
+        self.snow = Snow(WIDTH, HEIGHT)
+        self.music_on = True
+
     def initialze_assets(self):
         self.last_auto_click = pygame.time.get_ticks()
         self.screen = pygame.display.set_mode((WIDTH, HEIGHT))
@@ -42,7 +46,7 @@ class Game:
         # Fonts
         self.font = pygame.font.Font("resources/PixelifySans-Regular.ttf", 30)
         self.button_font = pygame.font.Font("resources/PixelifySans-Regular.ttf", 25)
-        self.floating_font = pygame.font.Font("resources/PixelifySans-Regular.ttf", 15)
+        self.floating_font = pygame.font.Font("resources/PixelifySans-Regular.ttf", 20)
 
         # Sprites
         self.background = pygame.image.load("resources/background.png").convert()
@@ -150,8 +154,8 @@ class Game:
             requires=[reindeer]
         )
         mittens = Upgrade(
-            "Mittens",
-            "Cozy, but good luck with tape (+2 per click)",
+            "Mitten",
+            "One mitten?? (+2 per click)",
             1200,
             partial(self.increase_clicking_power, 2),
             self.green_active_button,
@@ -186,7 +190,7 @@ class Game:
             "Christmas Magic",
             "Now we're cooking... (+25 per click)",
             25_000,
-            partial(self.increase_clicking_power, 5),
+            partial(self.increase_clicking_power, 25),
             self.green_active_button,
             self.green_inactive_button,
             self.button_font,
@@ -234,6 +238,13 @@ class Game:
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 self.running = False
+
+            if event.type == pygame.KEYDOWN and event.key == pygame.K_m:
+                self.music_on = not self.music_on
+                if self.music_on:
+                    pygame.mixer.music.unpause()
+                else:
+                    pygame.mixer.music.pause()
 
             if self.game_over_time is not None:
                 continue
@@ -285,6 +296,8 @@ class Game:
                 FloatingText(*self.present_button.center, f"-{stolen}", self.font)
             )
 
+        self.snow.update(dt)
+
     def draw_stats(self):
         panel = pygame.Rect(20, 20, 320, 130)
 
@@ -330,12 +343,21 @@ class Game:
         for text in self.floating_texts:
             text.draw(self.screen)
 
+        self.snow.draw(self.screen)
+
+        # Music label
+        music_label = "M: music on" if self.music_on else "M: music off"
+        music_hint = self.floating_font.render(music_label, True, (40, 60, 90))
+        self.screen.blit(music_hint, (10, HEIGHT - 24))
+
         self.shop.draw_shop(self.points)
         self.shop.draw_tooltip(self.floating_font)
+
         self.draw_stats()
 
         if self.game_over_time is not None:
             self.draw_game_over()
+
 
         self.grinch.draw(self.screen)
 

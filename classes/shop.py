@@ -53,7 +53,7 @@ class Shop:
 
         for upgrade in self.get_visible_upgrades():
             if upgrade.rect.collidepoint(mouse_pos):
-                text = font.render(upgrade.description, False, "white")
+                text = font.render(upgrade.description, True, "white")
                 box = text.get_rect(topright=(mouse_pos[0] - 10, mouse_pos[1])).inflate(16, 10)
                 box.topright = (mouse_pos[0] - 10, mouse_pos[1])
                 box.clamp_ip(self.screen.get_rect())
