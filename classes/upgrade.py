@@ -16,6 +16,8 @@ class Upgrade:
         self.max_level = max_level
         self.level = 0
         self.requires = requires
+        self.purchase_sound = pygame.mixer.Sound("resources/purchase.wav")
+
 
     def purchase(self, points):
         if points >= self.cost:
@@ -23,6 +25,7 @@ class Upgrade:
             self.effect()
             self.cost = int(self.cost * 1.5)
             self.level += 1
+            self.purchase_sound.play()
 
         return points
 

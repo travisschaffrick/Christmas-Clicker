@@ -1,6 +1,7 @@
 from classes.upgrade import Upgrade
 from classes.floating_text import FloatingText
 from classes.shop import Shop
+from classes.grinch import Grinch
 
 from functools import partial
 import random
@@ -30,6 +31,8 @@ class Game:
 
         self.game_over_time = None
 
+        self.grinch = Grinch(self.present_button.left, self.present_button.centery)
+
     def initialze_assets(self):
         self.last_auto_click = pygame.time.get_ticks()
         self.screen = pygame.display.set_mode((WIDTH, HEIGHT))
@@ -49,6 +52,12 @@ class Game:
         # Resize if necessary
         self.background = pygame.transform.scale_by(self.background, WIDTH/background_width)
         self.present = pygame.transform.scale(self.present, (200, 200))
+
+        # Audio
+        self.hit_sound = pygame.mixer.Sound("resources/hit.wav")
+        pygame.mixer.music.load("resources/background.mp3")
+        pygame.mixer.music.set_volume(0.2)
+        pygame.mixer.music.play(-1)
 
         # Buttons
         self.red_active_button = pygame.image.load(
@@ -82,6 +91,7 @@ class Game:
     def end_game(self):
         if self.game_over_time is None:  # don't restart the timer
             self.game_over_time = pygame.time.get_ticks()
+            pygame.mixer.music.fadeout(3000)
 
     def draw_game_over(self):
         panel = pygame.Rect(0, 0, 700, 130)
@@ -142,7 +152,7 @@ class Game:
         mittens = Upgrade(
             "Mittens",
             "Cozy, but good luck with tape (+2 per click)",
-            1500,
+            1200,
             partial(self.increase_clicking_power, 2),
             self.green_active_button,
             self.green_inactive_button,
@@ -176,7 +186,7 @@ class Game:
             "Christmas Magic",
             "Now we're cooking... (+25 per click)",
             25_000,
-            partial(self.increase_clicking_power, 25),
+            partial(self.increase_clicking_power, 5),
             self.green_active_button,
             self.green_inactive_button,
             self.button_font,
@@ -235,7 +245,18 @@ class Game:
                         FloatingText(*event.pos, f"+{self.clicking_power}", self.floating_font)
                     )
 
+                if self.grinch.active and self.grinch.rect.collidepoint(event.pos):
+                    if self.grinch.hit():
+                        bonus = 50 + self.auto_clickers * 20
+                        self.points += bonus
+                        self.floating_texts.append(
+                            FloatingText(*event.pos, f"+{bonus}", self.font)
+                        )
+                        self.hit_sound.play()
+                    continue
+
             self.points = self.shop.handle_event(event, self.points)
+
 
 
 
@@ -256,6 +277,13 @@ class Game:
             text.update(dt)
 
         self.floating_texts = [text for text in self.floating_texts if text.alive]
+
+        if self.grinch.update(dt):
+            stolen = self.points // 10
+            self.points -= stolen
+            self.floating_texts.append(
+                FloatingText(*self.present_button.center, f"-{stolen}", self.font)
+            )
 
     def draw_stats(self):
         panel = pygame.Rect(20, 20, 320, 130)
@@ -308,6 +336,8 @@ class Game:
 
         if self.game_over_time is not None:
             self.draw_game_over()
+
+        self.grinch.draw(self.screen)
 
         # Update display
         pygame.display.flip()
