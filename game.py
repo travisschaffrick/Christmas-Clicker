@@ -16,6 +16,8 @@ class Game:
     def __init__(self):
         pygame.init()
 
+        self.started = False
+
         self.points = 0
         self.clicking_power = 1
         self.auto_clickers = 0
@@ -246,6 +248,11 @@ class Game:
                 else:
                     pygame.mixer.music.pause()
 
+            if not self.started:
+                if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                    self.started = True
+                continue
+
             if self.game_over_time is not None:
                 continue
 
@@ -268,10 +275,11 @@ class Game:
 
             self.points = self.shop.handle_event(event, self.points)
 
-
-
-
     def update(self, dt):
+        if not self.started:
+            self.snow.update(dt)
+            return
+
         if self.game_over_time is not None:
             if pygame.time.get_ticks() - self.game_over_time >= 5000:
                 self.running = False
@@ -322,8 +330,24 @@ class Game:
             text = self.button_font.render(line, False, (190, 230, 170))
             self.screen.blit(text, (panel.x + 20, panel.y + 66 + i * 28))
 
+    def draw_start_screen(self):
+        self.screen.blit(self.background, (0, 0))
+        self.snow.draw(self.screen)
+        lines = [
+            (self.font, "Christmas Clicker"),
+            (self.button_font, "Click the present. Watch out for the Grinch."),
+            (self.button_font, "Click anywhere to start (M toggles music)")
+        ]
+        for i, (font, line) in enumerate(lines):
+            text = font.render(line, True, (60, 30, 20))
+            self.screen.blit(text, text.get_rect(center=(WIDTH // 2, 50 + i * 50)))
+        pygame.display.flip()
+
 
     def draw(self):
+        if not self.started:
+            self.draw_start_screen()
+            return
         mouse_pos = pygame.mouse.get_pos()
 
         self.screen.blit(self.background, (0,0))
