@@ -181,9 +181,9 @@ class Game:
         )
         mittens = Upgrade(
             "Mitten",
-            "One mitten?? (+2 per click)",
+            "One mitten?? (+5 per click)",
             1200,
-            partial(self.increase_clicking_power, 2),
+            partial(self.increase_clicking_power, 5),
             self.green_active_button,
             self.green_inactive_button,
             self.button_font,
@@ -214,9 +214,9 @@ class Game:
         )
         magic = Upgrade(
             "Christmas Magic",
-            "Now we're cooking... (+25 per click)",
-            25_000,
-            partial(self.increase_clicking_power, 25),
+            "Now we're cooking... (+120 per click)",
+            40_000,
+            partial(self.increase_clicking_power, 120),
             self.green_active_button,
             self.green_inactive_button,
             self.button_font,
@@ -237,7 +237,7 @@ class Game:
         save_christmas = Upgrade(
             "Save Christmas",
             "Underwhelming Purchasable Ending",
-            125_000,
+            250_000,
             self.end_game,
             self.blue_active_button,
             self.blue_inactive_button,
