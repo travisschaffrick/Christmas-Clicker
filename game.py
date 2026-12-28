@@ -4,6 +4,7 @@ from classes.shop import Shop
 from classes.grinch import Grinch
 from classes.snow import Snow
 from classes.golden import GoldenPresent
+from classes.format import format_number
 
 from functools import partial
 import random
@@ -154,8 +155,8 @@ class Game:
 
     def initialze_upgrades(self):
         gloves = Upgrade(
-            "Dollar Store Gloves", "Yeah these will do I guess (+1 per click)",
-            40, partial(self.increase_clicking_power, 1),
+            "Dollar Store Gloves", "Yeah these will do I guess (+2 per click)",
+            40, partial(self.increase_clicking_power, 2),
             self.green_active_button, self.green_inactive_button,
             self.button_font, 1
         )
@@ -180,8 +181,8 @@ class Game:
             requires=[reindeer]
         )
         mittens = Upgrade(
-            "Mitten", "One mitten?? (+5 per click)",
-            1200, partial(self.increase_clicking_power, 5),
+            "Mitten", "One mitten?? (+10 per click)",
+            1200, partial(self.increase_clicking_power, 10),
             self.green_active_button, self.green_inactive_button,
             self.button_font, 2,
             requires=[gloves]
@@ -218,7 +219,7 @@ class Game:
             "Double Handed Wrapping", "Able to click with spacebar as well",
             75_000, self.set_space_to_click,
             self.purple_active_button, self.purple_inactive_button,
-            self.button_font, 1,
+            self.floating_font, 1,
             requires=[magic]
         )
         sleigh = Upgrade(
@@ -393,7 +394,7 @@ class Game:
         self.screen.blit(surface, panel)
         pygame.draw.rect(self.screen, (230, 190, 100), panel, width=3, border_radius=12)
 
-        total = self.font.render(f"{self.points:,} presents", False, (255, 245, 220))
+        total = self.font.render(f"{format_number(self.points)} presents", False, (255, 245, 220))
         self.screen.blit(total, total.get_rect(midtop=(panel.centerx, panel.y + 12)))
 
         pygame.draw.line(self.screen, (230, 190, 100),

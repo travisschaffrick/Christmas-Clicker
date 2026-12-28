@@ -1,4 +1,5 @@
 import pygame
+from classes.format import format_number
 
 class Upgrade:
     def __init__(self, name, description, cost, effect,
@@ -47,8 +48,7 @@ class Upgrade:
         screen.blit(name, (button_rect.x + 30, button_rect.y + 20))
 
         # Cost
-        price = f"{self.cost / 1e9:g}B" if self.cost >= 1e9 else f"{self.cost:,}"
-        cost = self.font.render(f"{price} presents", True, colour)
+        cost = self.font.render(f"{format_number(self.cost)} presents", True, colour)
         screen.blit(cost, (button_rect.x + 30, button_rect.y + 50))
 
     @property
