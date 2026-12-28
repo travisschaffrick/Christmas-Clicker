@@ -16,7 +16,7 @@ class Grinch:
 
     def reset(self):
         self.active = False
-        self.timer = random.uniform(45, 90)
+        self.timer = random.uniform(30, 50)
 
     def start(self):
         self.active = True
