@@ -20,6 +20,8 @@ class Game:
         self.started = False
 
         self.points = 0
+        self.total_points = 0
+        self.total_stolen = 0
         self.clicking_power = 1
         self.auto_clickers = 0
 
@@ -36,6 +38,9 @@ class Game:
         self.game_over_time = None
 
         self.grinch = Grinch(self.present_button.left, self.present_button.centery)
+        self.grinches = 0
+        self.grinches_killed = 0
+
         self.snow = Snow(WIDTH, HEIGHT)
         self.music_on = True
         self.golden = GoldenPresent()
@@ -101,17 +106,35 @@ class Game:
             pygame.mixer.music.fadeout(3000)
 
     def draw_game_over(self):
-        panel = pygame.Rect(0, 0, 700, 130)
+        panel = pygame.Rect(0, 0, 700, 320)
         panel.center = self.screen.get_rect().center
 
         surface = pygame.Surface(panel.size, pygame.SRCALPHA)
-        pygame.draw.rect(surface, (180, 90, 30, 220), surface.get_rect(), border_radius=12)
+        pygame.draw.rect(surface, (90, 45, 30, 240), surface.get_rect(), border_radius=12)
         self.screen.blit(surface, panel)
+        pygame.draw.rect(self.screen, (230, 190, 100), panel, width=3, border_radius=12)
 
-        lines = ["Yay... you murdered the grinch", "in cold blood... great..."]
-        for i, line in enumerate(lines):
+        seconds = (self.game_over_time - self.start_time) // 1000
+        minutes, seconds = divmod(seconds, 60)
+
+        if self.grinches_killed:
+            title = ["Yay... you murdered the grinch", "in cold blood... great..."]
+        else:
+            title = ["Christmas is saved!", "The Grinch lives to steal again"]
+
+        rows = [
+            (35, title[0]),
+            (70, title[1]),
+            (120, f"Time: {minutes}:{seconds:02}"),
+            (150, f"Presents earned: {self.total_points:,}"),
+            (180, f"Presents stolen: {self.total_stolen:,}"),
+            (210, f"Grinches stopped: {self.grinches_killed}/{self.grinches}"),
+            (240, f"Golden presents: {self.golden.claimed}/{self.golden.total}"),
+            (290, "Click to play again"),
+        ]
+        for y, line in rows:
             text = self.font.render(line, False, (255, 245, 220))
-            self.screen.blit(text, text.get_rect(center=(panel.centerx, panel.y + 45 + i * 40)))
+            self.screen.blit(text, text.get_rect(center=(panel.centerx, panel.y + y)))
 
     def initialze_upgrades(self):
         gloves = Upgrade(
@@ -252,6 +275,7 @@ class Game:
             if not self.started:
                 if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                     self.started = True
+                    self.start_time = pygame.time.get_ticks()
                 continue
 
             if self.game_over_time is not None:
@@ -263,6 +287,7 @@ class Game:
             if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                 if self.present_button.collidepoint(event.pos):
                     self.points += self.clicking_power
+                    self.total_points += self.clicking_power
                     self.floating_texts.append(
                         FloatingText(*event.pos, f"+{self.clicking_power}", self.floating_font)
                     )
@@ -270,9 +295,11 @@ class Game:
                 if self.golden.active and self.golden.rect.collidepoint(event.pos):
                     bonus = max(100, self.auto_clickers * 15)
                     self.points += bonus
+                    self.total_points += bonus
                     self.floating_texts.append(
                         FloatingText(*event.pos, f"+{bonus}", self.font)
                     )
+                    self.golden.claimed += 1
                     self.golden.reset()
                     continue
 
@@ -281,9 +308,11 @@ class Game:
                     if self.grinch.hit():
                         bonus = 50 + self.auto_clickers * 20
                         self.points += bonus
+                        self.total_points += bonus
                         self.floating_texts.append(
                             FloatingText(*event.pos, f"+{bonus}", self.font)
                         )
+                        self.grinches_killed += 1
                     continue
 
             self.points = self.shop.handle_event(event, self.points)
@@ -300,6 +329,7 @@ class Game:
         if self.auto_clickers > 0:
             if current_time - self.last_auto_click >= AUTO_CLICK_RATE:
                 self.points += self.auto_clickers
+                self.total_points += self.auto_clickers
                 self.last_auto_click = current_time
 
         # Floating numbers
@@ -316,10 +346,12 @@ class Game:
             self.floating_texts.append(
                 FloatingText(150, 300, "He's coming!", self.font)
             )
+            self.grinches += 1
 
         if reached_present:
             stolen = self.points // 10
             self.points -= stolen
+            self.total_stolen += stolen
             self.floating_texts.append(
                 FloatingText(*self.present_button.center, f"-{stolen}", self.font)
             )
@@ -404,11 +436,11 @@ class Game:
 
         self.draw_stats()
 
+        self.grinch.draw(self.screen)
+
         if self.game_over_time is not None:
             self.draw_game_over()
 
-
-        self.grinch.draw(self.screen)
 
         # Update display
         pygame.display.flip()
