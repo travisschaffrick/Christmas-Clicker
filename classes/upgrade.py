@@ -3,7 +3,7 @@ import pygame
 class Upgrade:
     def __init__(self, name, description, cost, effect,
                  active_image, inactive_image, font, max_level,
-                 requires=()):
+                 requires=(), growth=1.5):
         self.name = name
         self.description = description
         self.cost = cost
@@ -16,6 +16,7 @@ class Upgrade:
         self.max_level = max_level
         self.level = 0
         self.requires = requires
+        self.growth = growth
         self.purchase_sound = pygame.mixer.Sound("resources/purchase.wav")
 
 
@@ -23,7 +24,7 @@ class Upgrade:
         if points >= self.cost:
             points -= self.cost
             self.effect()
-            self.cost = int(self.cost * 1.5)
+            self.cost = int(self.cost * self.growth)
             self.level += 1
             self.purchase_sound.play()
 
@@ -46,7 +47,8 @@ class Upgrade:
         screen.blit(name, (button_rect.x + 30, button_rect.y + 20))
 
         # Cost
-        cost = self.font.render(f"{self.cost} presents", True, colour)
+        price = f"{self.cost / 1e9:g}B" if self.cost >= 1e9 else f"{self.cost:,}"
+        cost = self.font.render(f"{price} presents", True, colour)
         screen.blit(cost, (button_rect.x + 30, button_rect.y + 50))
 
     @property

@@ -45,6 +45,11 @@ class Game:
         self.music_on = True
         self.golden = GoldenPresent()
 
+        self.multiplier = 1
+
+    def increase_multiplier(self, amount):
+        self.multiplier *= amount
+
     def initialze_assets(self):
         self.last_auto_click = pygame.time.get_ticks()
         self.screen = pygame.display.set_mode((WIDTH, HEIGHT))
@@ -138,111 +143,90 @@ class Game:
 
     def initialze_upgrades(self):
         gloves = Upgrade(
-            "Dollar Store Gloves",
-            "Yeah these will do I guess (+1 per click)",
-            40,
-            partial(self.increase_clicking_power, 1),
-            self.green_active_button,
-            self.green_inactive_button,
-            self.button_font,
-            1
+            "Dollar Store Gloves", "Yeah these will do I guess (+1 per click)",
+            40, partial(self.increase_clicking_power, 1),
+            self.green_active_button, self.green_inactive_button,
+            self.button_font, 1
         )
         elf = Upgrade(
-            "Elderly Elf",
-            "Came out of retirement for this (+1 per sec)",
-            50,
-            partial(self.increase_auto_clickers, 1),
-            self.red_active_button,
-            self.red_inactive_button,
-            self.button_font,
-            3
+            "Elderly Elf", "Came out of retirement for this (+1 per sec)",
+            50, partial(self.increase_auto_clickers, 1),
+            self.red_active_button, self.red_inactive_button,
+            self.button_font, 3
         )
         reindeer = Upgrade(
-            "Reindeer Helper",
-            "They're just helping, not working. This isn't illegal. (+5 per sec)",
-            300,
-            partial(self.increase_auto_clickers, 5),
-            self.red_active_button,
-            self.red_inactive_button,
-            self.button_font,
-            3,
+            "Reindeer Helper", "They're just helping, not working. This isn't illegal. (+5 per sec)",
+            300, partial(self.increase_auto_clickers, 5),
+            self.red_active_button, self.red_inactive_button,
+            self.button_font, 3,
             requires=[elf]
         )
         workshop = Upgrade(
-            "Santa's Workshop",
-            "Not OSHA approved (+15 per sec)",
-            1000,
-            partial(self.increase_auto_clickers, 15),
-            self.red_active_button,
-            self.red_inactive_button,
-            self.button_font,
-            3,
+            "Santa's Workshop", "Not OSHA approved (+15 per sec)",
+            1000, partial(self.increase_auto_clickers, 15),
+            self.red_active_button, self.red_inactive_button,
+            self.button_font, 3,
             requires=[reindeer]
         )
         mittens = Upgrade(
-            "Mitten",
-            "One mitten?? (+5 per click)",
-            1200,
-            partial(self.increase_clicking_power, 5),
-            self.green_active_button,
-            self.green_inactive_button,
-            self.button_font,
-            2,
+            "Mitten", "One mitten?? (+5 per click)",
+            1200, partial(self.increase_clicking_power, 5),
+            self.green_active_button, self.green_inactive_button,
+            self.button_font, 2,
             requires=[gloves]
         )
         gingerbread = Upgrade(
-            "Gingerbread Men",
-            "Slave labour? Buy once, work forever. (+35 per sec)",
-            4_000,
-            partial(self.increase_auto_clickers, 35),
-            self.red_active_button,
-            self.red_inactive_button,
-            self.button_font,
-            3,
+            "Gingerbread Men", "Slave labour? Buy once, work forever. (+35 per sec)",
+            4_000, partial(self.increase_auto_clickers, 35),
+            self.red_active_button, self.red_inactive_button,
+            self.button_font, 3,
             requires=[workshop]
         )
+        sut_remover = Upgrade(
+            "Sut Remover", "For the working man. (+40 per click)",
+            10_000, partial(self.increase_clicking_power, 40),
+            self.green_active_button, self.green_inactive_button,
+            self.button_font, 2,
+            requires=[mittens]
+        )
         conveyor = Upgrade(
-            "Candy Cane Conveyor",
-            "Not sure how these count as presents but whatever (+80 per sec)",
-            10_000,
-            partial(self.increase_auto_clickers, 80),
-            self.red_active_button,
-            self.red_inactive_button,
-            self.button_font,
-            3,
+            "Candy Cane Conveyor", "Not sure how these count as presents but whatever (+80 per sec)",
+            10_000, partial(self.increase_auto_clickers, 80),
+            self.red_active_button, self.red_inactive_button,
+            self.button_font, 3,
             requires=[workshop]
         )
         magic = Upgrade(
-            "Christmas Magic",
-            "Now we're cooking... (+120 per click)",
-            40_000,
-            partial(self.increase_clicking_power, 120),
-            self.green_active_button,
-            self.green_inactive_button,
-            self.button_font,
-            2,
-            requires=[mittens]
+            "Christmas Magic", "Now we're cooking... (+120 per click)",
+            40_000, partial(self.increase_clicking_power, 120),
+            self.green_active_button, self.green_inactive_button,
+            self.button_font, 2,
+            requires=[sut_remover]
         )
         sleigh = Upgrade(
-            "Sleigh Express",
-            "Free shipping, chimney fees apply (+250 per sec)",
-            20_000,
-            partial(self.increase_auto_clickers, 250),
-            self.red_active_button,
-            self.red_inactive_button,
-            self.button_font,
-            3,
+            "Sleigh Express", "Free shipping, chimney fees apply (+250 per sec)",
+            20_000, partial(self.increase_auto_clickers, 250),
+            self.red_active_button, self.red_inactive_button,
+            self.button_font, 3,
             requires=[conveyor]
         )
+        drugs = Upgrade(
+            "Steroids for Santa", "+1,000 per click. Do it",
+            100_000, partial(self.increase_clicking_power, 1_000),
+            self.green_active_button, self.green_inactive_button,
+            self.button_font, 4, requires=[sleigh, magic]
+        )
+        delivery = Upgrade(
+            "Global Delivery", "Reindeer, but everywhere (x10 everything)",
+            100_000, partial(self.increase_multiplier, 10),
+            self.blue_active_button, self.blue_inactive_button,
+            self.button_font, 4, requires=[sleigh, magic], growth=10
+        )
         save_christmas = Upgrade(
-            "Save Christmas",
-            "Underwhelming Purchasable Ending",
-            250_000,
-            self.end_game,
-            self.blue_active_button,
-            self.blue_inactive_button,
-            self.button_font,
-            1,
+            "Save Christmas", "A present for every person on earth",
+            8_000_000_000, self.end_game,
+            self.blue_active_button, self.blue_inactive_button,
+            self.button_font, 1,
             requires=[sleigh, magic]
         )
 
@@ -253,9 +237,12 @@ class Game:
             workshop,
             mittens,
             gingerbread,
+            sut_remover,
             conveyor,
             magic,
             sleigh,
+            drugs,
+            delivery,
             save_christmas
         ]
 
@@ -286,14 +273,15 @@ class Game:
 
             if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                 if self.present_button.collidepoint(event.pos):
-                    self.points += self.clicking_power
-                    self.total_points += self.clicking_power
+                    gain = self.clicking_power * self.multiplier
+                    self.points += gain
+                    self.total_points += gain
                     self.floating_texts.append(
-                        FloatingText(*event.pos, f"+{self.clicking_power}", self.floating_font)
+                        FloatingText(*event.pos, f"+{gain:,}", self.floating_font)
                     )
 
                 if self.golden.active and self.golden.rect.collidepoint(event.pos):
-                    bonus = max(100, self.auto_clickers * 15)
+                    bonus = max(100, self.auto_clickers * 15) * self.multiplier
                     self.points += bonus
                     self.total_points += bonus
                     self.floating_texts.append(
@@ -306,7 +294,7 @@ class Game:
                 if self.grinch.active and self.grinch.rect.collidepoint(event.pos):
                     self.hit_sound.play()
                     if self.grinch.hit():
-                        bonus = 50 + self.auto_clickers * 20
+                        bonus = (50 + self.auto_clickers * 20) * self.multiplier
                         self.points += bonus
                         self.total_points += bonus
                         self.floating_texts.append(
@@ -362,7 +350,7 @@ class Game:
         self.snow.update(dt)
 
     def draw_stats(self):
-        panel = pygame.Rect(20, 20, 320, 130)
+        panel = pygame.Rect(20, 20, 320, 170)
 
         # Semi-transparent wood background
         # TODO: Make art
@@ -378,8 +366,9 @@ class Game:
                         (panel.x + 20, panel.y + 58), (panel.right - 20, panel.y + 58), 2)
 
         lines = [
-            f"Per click: {self.clicking_power:,}",
-            f"Per second: {self.auto_clickers:,}",
+            f"Per click: {self.clicking_power * self.multiplier:,}",
+            f"Per second: {self.auto_clickers * self.multiplier:,}",
+            f"After multiplier: {self.multiplier:,}" if self.multiplier != 1 else "",
         ]
         for i, line in enumerate(lines):
             text = self.button_font.render(line, False, (190, 230, 170))
