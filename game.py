@@ -46,6 +46,7 @@ class Game:
         self.golden = GoldenPresent()
 
         self.multiplier = 1
+        self.space_to_click = False
 
     def increase_multiplier(self, amount):
         self.multiplier *= amount
@@ -57,6 +58,7 @@ class Game:
         self.clock = pygame.time.Clock()
 
         # Fonts
+        self.big_font = pygame.font.Font("resources/PixelifySans-Regular.ttf", 50)
         self.font = pygame.font.Font("resources/PixelifySans-Regular.ttf", 30)
         self.button_font = pygame.font.Font("resources/PixelifySans-Regular.ttf", 25)
         self.floating_font = pygame.font.Font("resources/PixelifySans-Regular.ttf", 20)
@@ -95,6 +97,12 @@ class Game:
         self.blue_inactive_button = pygame.image.load(
             "resources/blue-button-inactive.png"
         ).convert_alpha()
+        self.purple_active_button = pygame.image.load(
+            "resources/purple-button.png"
+        ).convert_alpha()
+        self.purple_inactive_button = pygame.image.load(
+            "resources/purple-button-inactive.png"
+        ).convert_alpha()
 
         self.present_button = self.present.get_rect(center=(450, 380))
 
@@ -104,6 +112,9 @@ class Game:
 
     def increase_auto_clickers(self, amount):
         self.auto_clickers += amount
+
+    def set_space_to_click(self):
+        self.space_to_click = True
 
     def end_game(self):
         if self.game_over_time is None:  # don't restart the timer
@@ -203,6 +214,13 @@ class Game:
             self.button_font, 2,
             requires=[sut_remover]
         )
+        double_handed = Upgrade(
+            "Double Handed Wrapping", "Able to click with spacebar as well",
+            75_000, self.set_space_to_click,
+            self.purple_active_button, self.purple_inactive_button,
+            self.button_font, 1,
+            requires=[magic]
+        )
         sleigh = Upgrade(
             "Sleigh Express", "Free shipping, chimney fees apply (+250 per sec)",
             20_000, partial(self.increase_auto_clickers, 250),
@@ -240,6 +258,7 @@ class Game:
             sut_remover,
             conveyor,
             magic,
+            double_handed,
             sleigh,
             drugs,
             delivery,
@@ -265,13 +284,14 @@ class Game:
                     self.start_time = pygame.time.get_ticks()
                 continue
 
-            if self.game_over_time is not None:
-                if (event.type == pygame.MOUSEBUTTONDOWN and event.button == 1
-                        and pygame.time.get_ticks() - self.game_over_time > 2000):
-                    self.__init__()  # quick full reset, back to the start screen
-                continue
-
             if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                # Restart
+                if self.game_over_time is not None and \
+                    pygame.time.get_ticks() - self.game_over_time > 2000:
+                    self.__init__()  # quick full reset, back to the start screen
+                    continue
+
+                # Present clicking
                 if self.present_button.collidepoint(event.pos):
                     gain = self.clicking_power * self.multiplier
                     self.points += gain
@@ -280,6 +300,7 @@ class Game:
                         FloatingText(*event.pos, f"+{gain:,}", self.floating_font)
                     )
 
+                # Golden presents
                 if self.golden.active and self.golden.rect.collidepoint(event.pos):
                     bonus = max(100, self.auto_clickers * 15) * self.multiplier
                     self.points += bonus
@@ -291,6 +312,7 @@ class Game:
                     self.golden.reset()
                     continue
 
+                # Grinchy activity ...
                 if self.grinch.active and self.grinch.rect.collidepoint(event.pos):
                     self.hit_sound.play()
                     if self.grinch.hit():
@@ -302,6 +324,18 @@ class Game:
                         )
                         self.grinches_killed += 1
                     continue
+
+            # Spacebar clicking
+            if self.space_to_click and \
+                (event.type == pygame.KEYDOWN and event.key == pygame.K_SPACE):
+                mouse_pos = pygame.mouse.get_pos()
+                if self.present_button.collidepoint(mouse_pos):
+                    gain = self.clicking_power * self.multiplier
+                    self.points += gain
+                    self.total_points += gain
+                    self.floating_texts.append(
+                        FloatingText(*mouse_pos, f"+{gain:,}", self.floating_font)
+                    )
 
             self.points = self.shop.handle_event(event, self.points)
 
@@ -332,7 +366,7 @@ class Game:
 
         if self.grinch.active and not was_active:
             self.floating_texts.append(
-                FloatingText(150, 300, "He's coming!", self.font)
+                FloatingText(300, 100, "He's coming!", self.big_font)
             )
             self.grinches += 1
 
@@ -378,7 +412,7 @@ class Game:
         self.screen.blit(self.background, (0, 0))
         self.snow.draw(self.screen)
         lines = [
-            (self.font, "Christmas Clicker"),
+            (self.big_font, "Christmas Clicker"),
             (self.button_font, "Click the present. Watch out for the Grinch."),
             (self.button_font, "Click anywhere to start (M toggles music)")
         ]

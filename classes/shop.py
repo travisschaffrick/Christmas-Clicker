@@ -21,7 +21,7 @@ class Shop:
         return [
             u for u in self.upgrades
             if not u.maxed and all(req.maxed for req in u.requires)
-        ]
+        ][:4]
 
     def update_upgrade_positions(self):
         for i, upgrade in enumerate(self.get_visible_upgrades()):
