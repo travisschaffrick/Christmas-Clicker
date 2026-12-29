@@ -1,5 +1,10 @@
 import pygame
 from game import Game
+import os
+import sys
+
+if getattr(sys, "frozen", False):
+    os.chdir(sys._MEIPASS)
 
 pygame.init()
 

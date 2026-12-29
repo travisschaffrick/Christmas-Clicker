@@ -107,6 +107,9 @@ class Game:
 
         self.present_button = self.present.get_rect(center=(450, 380))
 
+        # App icon
+        pygame.display.set_icon(pygame.image.load("resources/present.png"))
+
     # Upgrades
     def increase_clicking_power(self, amount):
         self.clicking_power += amount
@@ -194,8 +197,8 @@ class Game:
             self.button_font, 3,
             requires=[workshop]
         )
-        sut_remover = Upgrade(
-            "Sut Remover", "For the working man. (+40 per click)",
+        soot_remover = Upgrade(
+            "Soot Remover", "For the working man. (+40 per click)",
             10_000, partial(self.increase_clicking_power, 40),
             self.green_active_button, self.green_inactive_button,
             self.button_font, 2,
@@ -213,7 +216,7 @@ class Game:
             40_000, partial(self.increase_clicking_power, 120),
             self.green_active_button, self.green_inactive_button,
             self.button_font, 2,
-            requires=[sut_remover]
+            requires=[soot_remover]
         )
         double_handed = Upgrade(
             "Double Handed Wrapping", "Able to click with spacebar as well",
@@ -256,7 +259,7 @@ class Game:
             workshop,
             mittens,
             gingerbread,
-            sut_remover,
+            soot_remover,
             conveyor,
             magic,
             double_handed,
